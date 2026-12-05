@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bærum House Hunt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm personal assistant for a family buying a house; every step obvious
+   IDEA: an estate agent's window card that sorts itself to what this family cares about
+   PICTURE: the live shortlist with match %, under a pine-green header with three steps
+   COLOUR/TYPE: pine green, white cards, falu red buttons, leaf green for "fits"; Outfit + Inter
+   LAYOUT: steps, alerts, priorities, cards, viewings, search builder, shortlist tray */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f3,#0f1712);--card:light-dark(#fff,#18231c);--ink:light-dark(#17221b,#e9efe9);--mute:light-dark(#5b6a60,#9fb0a4);--line:light-dark(#dfe5dd,#2a3a2f);--pine:#1f3b2d;--red:#b3372b;--leaf:light-dark(#2f7d32,#8fd08a);--warn:light-dark(#8a5a00,#f0c060);--soft:light-dark(#eef3ec,#22322a);--sun:light-dark(#fff8e6,#2a2412)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:90px}
+h1,h2,h3,h4{font-family:Outfit,system-ui,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}.wrap{max-width:1180px;margin:0 auto}
+a{color:inherit}.small{font-size:13px;color:var(--mute)}.h2{font-size:clamp(26px,3.4vw,34px)}
+button,select,input,textarea{font:inherit;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button,select,input[type=number],input[type=datetime-local]{min-height:44px;padding:0 12px}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--red);color:#fff;font-weight:600;text-decoration:none;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--pine);color:#fff}
+.hero h1{font-size:clamp(28px,4.2vw,42px)}
+.hero .sub{color:#d6e4d9;margin:8px 0 20px}
+.today{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+.tile{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:18px}
+.tile h4{font-size:14px;font-weight:600;color:#cfe0d3;margin-bottom:10px}
+.next{background:#fff;color:var(--pine);border:0}
+.next h4{color:var(--mute)}
+.next b{font-family:Outfit,sans-serif;font-size:24px;display:block;line-height:1.15}
+.next p{margin:6px 0 14px;color:#3d4d42}
+.journey{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.journey li{display:flex;gap:10px;align-items:center;font-size:15px}
+.journey i{font-style:normal;flex:none;width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.4);display:grid;place-items:center;font-size:13px;font-weight:700}
+.journey li.ok i{background:#8fd08a;border-color:#8fd08a;color:var(--pine)}
+.journey li.ok span{opacity:.7;text-decoration:line-through}
+.journey label{display:flex;gap:10px;align-items:center;cursor:pointer;min-height:32px}
+.journey input{position:absolute;opacity:0;width:1px;height:1px}
+.journey input:focus-visible+i{outline:3px solid #8fd08a;outline-offset:2px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mini b{font-family:Outfit,sans-serif;font-size:19px;display:block;line-height:1.2}.mini span{font-size:14px;color:#cfe0d3}
+.mini a{color:#fff}
+@media(max-width:820px){.today{grid-template-columns:1fr}}
+@media(max-width:480px){.duo{grid-template-columns:1fr}}
+</style>
+<header class="band hero"><div class="wrap">
+ <h1>Your house assistant</h1>
+ <p class="sub">A big-garden family house in Bekkestua or Høvik, up to 13 million. Two minutes a day is enough.</p>
+ <p class="sub" id="syncLine" style="margin-top:-12px;font-size:14px"></p>
+ <div class="today">
+  <div style="display:grid;gap:14px">
+   <div class="tile next"><h4>Your next step</h4><div id="nextStep"></div></div>
+   <div class="duo">
+    <div class="tile mini"><h4>Best match for you</h4><div id="topPick"></div></div>
+    <div class="tile mini"><h4>Next viewing</h4><div id="nextView"></div></div>
+   </div>
+  </div>
+  <div class="tile"><h4>Your progress</h4><ol class="journey" id="journey"></ol></div>
+ </div>
+</div></header>
+
+<style>
+.alert{background:var(--sun);border-bottom:1px solid var(--line)}
+.opts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.opt h3{font-size:22px}.opt .tagline{color:var(--mute);margin:0}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--pine);color:#fff;margin-bottom:6px}
+.howto{counter-reset:s;list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.howto li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:10px;font-size:15px}
+.howto li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:700;font-family:Outfit,sans-serif;font-size:14px}
+.areas3{display:grid;gap:8px}
+.areas3 a{display:flex;justify-content:space-between;align-items:center;min-height:50px;padding:0 16px;border-radius:12px;background:var(--red);color:#fff;font-weight:600;text-decoration:none}
+.areas3 a span{font-weight:400;font-size:14px;opacity:.85}
+.done{display:flex;gap:10px;align-items:center;font-size:15px;margin-top:auto}.done input{width:22px;height:22px;accent-color:var(--leaf)}
+
+.conn{border-top:1px solid var(--line);padding-top:14px}.crow{display:flex;gap:8px;flex-wrap:wrap}.crow input{flex:1 1 220px;min-height:44px;padding:0 12px}
+#gs{width:100%;height:120px;font:12px/1.4 ui-monospace,Menlo,monospace;padding:10px}
+@media(max-width:820px){.opts{grid-template-columns:1fr}}
+</style>
+<section class="band alert" id="alerts"><div class="wrap">
+ <h2 class="h2">Let the assistant do the searching</h2>
+ <p style="margin:8px 0 0;max-width:64ch">Pick one, or use both. Neither needs this page to be open.</p>
+ <div class="opts">
+  <div class="opt">
+   <div><span class="pill">Quickest · 2 minutes</span><h3>finn.no alerts</h3></div>
+   <p class="tagline">finn.no tells you about every new house that matches.</p>
+   <div class="areas3">
+    <a id="aBek" href="#">Bekkestua <span>open search ↗</span></a>
+    <a id="aHov" href="#">Høvik <span>open search ↗</span></a>
+    <a id="aHas" href="#">Haslum, next to Bekkestua <span>open search ↗</span></a>
+   </div>
+   <ol class="howto">
+    <li><div>Tap an area and log in to finn.no (a free account).</div></li>
+    <li><div>Tap <b>Lagre søk</b> (Save search) and give it a name.</div></li>
+    <li><div>Tick <b>“Ja takk, varsle meg om nye treff!”</b> (Yes, notify me) and save.</div></li>
+    <li><div>Install the FINN app and allow notifications for the fastest alerts.</div></li>
+   </ol>
+   <label class="done"><input type="checkbox" class="sdone" data-k="finn"> Done — finn.no alerts are on</label>
+  </div>
+  <div class="opt">
+   <div><span class="pill">Smartest · 5 minutes</span><h3>Email assistant in Google Sheets</h3></div>
+   <p class="tagline">Checks finn.no 4 times a day, skips what doesn't fit, and emails you only new houses and price drops. Logs every house in a sheet. Free, runs on Google even with your phone off.</p>
+   <ol class="howto">
+    <li><div>Go to <a href="https://sheets.new">sheets.new</a> to make a new Google Sheet (needs a Google account).</div></li>
+    <li><div>In the sheet: <b>Extensions → Apps Script</b>. Delete what's there.</div></li>
+    <li><div>Tap <b>Copy the assistant</b> below and paste it in. Click the save icon.</div></li>
+    <li><div>Choose <b>setup</b> at the top and press <b>Run</b>. Allow access when Google asks (“Advanced” → “Go to project” → “Allow”).</div></li>
+    <li><div>The first email arrives in a minute. After that, 7:00, 11:00, 15:00 and 20:00 — only when there's news.</div></li>
+   </ol>
+   <button class="btn" id="copyGs">Copy the assistant</button><span id="gsMsg" class="small" aria-live="polite"></span>
+   <textarea id="gs" readonly aria-label="Assistant script">/**
+ * BÆRUM HOUSE ASSISTANT — runs inside your own Google Sheet, free.
+ * Checks finn.no 4 times a day and emails you only new houses and price drops
+ * that match your wishes. Every house is logged in the "Houses" tab.
+ *
+ * SETUP (once, about 3 minutes):
+ *  1. Change the settings below if you want (email is filled in automatically).
+ *  2. Click Save (disk icon), then choose "setup" in the menu above and click Run.
+ *  3. Google asks for permission: click "Review permissions", choose your account,
+ *     "Advanced" → "Go to House assistant" → "Allow".
+ *  Done. You get a first email right away, then up to 4 a day — only when something new happens.
+ *
+ *  CONNECT THE HOUSE PAGE (live list + one shortlist for both of you):
+ *  4. Click Deploy → New deployment → gear icon → "Web app".
+ *     Execute as: Me. Who has access: Anyone. Click Deploy and copy the Web app URL.
+ *  5. Paste that URL into the house page ("Connect"). Send the same URL to your partner.
+ *  Keep the URL private: anyone who has it can see and change your shortlist.
+ *  After changing this script later, use Deploy → Manage deployments → edit → New version.
+ */
+
+const SETTINGS = {
+  // Who gets the emails. Leave empty to use your own Google address. Several: 'a@x.no, b@y.com'
+  EMAIL_TO: '',
+  // Areas you want. Houses elsewhere are ignored.
+  AREAS: ['Bekkestua', 'Høvik', 'Haslum'],
+  MAX_ASKING_PRICE: 13000000,   // kroner
+  MIN_BEDROOMS: 4,
+  REQUIRE_PARKING: false,       // true = skip houses that mention no garage, carport or parking
+  MIN_PLOT_M2: 0,               // e.g. 600 for a big garden. Houses with unknown plot size are still shown.
+  PROPERTY_TYPES: ['1', '2'],   // 1 = detached (enebolig), 2 = semi-detached (tomannsbolig), 4 = terraced
+  RUN_AT_HOURS: [7, 11, 15, 20] // Norwegian time. The 20:00 email comes after the kids' bedtime.
+};
+
+const SHEET = 'Houses';
+// Parking words, best first
+const PARK_WORDS = [['dobbelgarasje|dobbeltgarasje', 'double garage'], ['garasje', 'garage'], ['carport', 'carport'], ['biloppstillingsplass|parkeringsplass|p-plass', 'parking space']];
+// Words in a listing that matter to families with small children
+const FAMILY_WORDS = [['barnevennlig', 'child-friendly'], ['blindvei', 'quiet cul-de-sac'], ['inngjerdet', 'fenced garden'],
+  ['barnehage', 'near a kindergarten'], ['skole', 'near a school'], ['lekeplass', 'playground nearby'], ['lite trafikk|rolig', 'little traffic']];
+const HEAD = ['finnkode', 'Address', 'Area', 'Asking (kr)', 'Total (kr)', 'Bedrooms', 'Indoor m²', 'Plot m²',
+  'First seen', 'Last seen', 'Status', 'Price history', 'Link', 'Family-friendly', 'Parking', 'EV charger'];
+const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; private house-search helper)', 'Accept-Language': 'nb-NO,nb;q=0.9' };
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('🏡 House assistant')
+    .addItem('Check finn.no now', 'run')
+    .addItem('Start (4 times a day)', 'setup')
+    .addItem('Stop', 'stop')
+    .addToUi();
+}
+
+function setup() {
+  stop();
+  SETTINGS.RUN_AT_HOURS.forEach(h =&gt;
+    ScriptApp.newTrigger('run').timeBased().atHour(h).everyDays(1).inTimezone('Europe/Oslo').create());
+  sheet_();
+  run();
+}
+
+function stop() {
+  ScriptApp.getProjectTriggers().filter(t =&gt; t.getHandlerFunction() === 'run').forEach(t =&gt; ScriptApp.deleteTrigger(t));
+}
+
+function run() {
+  const sh = sheet_();
+  const rows = sh.getLastRow() &gt; 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getValues() : [];
+  const known = {};
+  rows.forEach((r, i) =&gt; known[String(r[0])] = { row: i + 2, data: r });
+  const today = Utilities.formatDate(new Date(), 'Europe/Oslo', 'yyyy-MM-dd HH:mm');
+
+  let found;
+  try { found = search_(); } catch (e) { return problem_('Could not read finn.no search: ' + e.message); }
+  if (!found.length &amp;&amp; rows.length) return problem_('finn.no returned no houses at all. Its website may have changed.');
+
+  const fresh = [], drops = [];
+  found.forEach(code =&gt; {
+    const k = known[code];
+    let h;
+    try { h = details_(code); } catch (e) { return; }
+    if (!h || !match_(h)) return;
+    if (!k) {
+      sh.appendRow([code, h.address, h.area, h.ask, h.total, h.bed, h.m2, h.plot, today, today, 'For sale',
+        h.ask ? fmt_(h.ask) : '', link_(code), h.family.join(', '), h.parking || 'not stated', h.ev ? 'yes' : 'not stated']);
+      fresh.push(h);
+    } else {
+      const old = Number(k.data[3]);
+      const hist = String(k.data[11] || '');
+      if (h.ask &amp;&amp; old &amp;&amp; h.ask &lt; old) {
+        drops.push(Object.assign({ old: old }, h));
+        sh.getRange(k.row, 12).setValue(hist + ' → ' + fmt_(h.ask));
+      }
+      sh.getRange(k.row, 4, 1, 2).setValues([[h.ask || old, h.total || k.data[4]]]);
+      sh.getRange(k.row, 10, 1, 2).setValues([[today, h.sold ? 'Sold' : 'For sale']]);
+    }
+  });
+  // Houses no longer in the search are probably sold or withdrawn
+  const seen = new Set(found);
+  rows.forEach((r, i) =&gt; {
+    if (!seen.has(String(r[0])) &amp;&amp; r[10] === 'For sale') sh.getRange(i + 2, 11).setValue('Gone (sold or withdrawn?)');
+  });
+
+  if (fresh.length || drops.length) email_(fresh, drops);
+}
+
+/* ---------- finn.no reading ---------- */
+
+function searchUrls_() {
+  const base = 'location=1.20003.20045&amp;price_to=' + SETTINGS.MAX_ASKING_PRICE + '&amp;min_bedrooms=' + SETTINGS.MIN_BEDROOMS +
+    SETTINGS.PROPERTY_TYPES.map(t =&gt; '&amp;property_type=' + t).join('');
+  return SETTINGS.AREAS.map(a =&gt; base + '&amp;q=' + encodeURIComponent(a));
+}
+
+function search_() {
+  const codes = new Set();
+  searchUrls_().forEach(qs =&gt; {
+    // 1) finn.no's data feed (fast, structured)
+    let ok = false;
+    try {
+      const r = UrlFetchApp.fetch('https://www.finn.no/api/search-qf?searchkey=SEARCH_ID_REALESTATE_HOMES&amp;' + qs,
+        { muteHttpExceptions: true, headers: UA });
+      if (r.getResponseCode() === 200) {
+        const j = JSON.parse(r.getContentText());
+        (j.docs || []).forEach(d =&gt; { if (d.ad_id) { codes.add(String(d.ad_id)); ok = true; } });
+      }
+    } catch (e) { }
+    // 2) Fallback: the normal search page
+    if (!ok) {
+      for (let page = 1; page &lt;= 3; page++) {
+        const r = UrlFetchApp.fetch('https://www.finn.no/realestate/homes/search.html?' + qs + '&amp;page=' + page,
+          { muteHttpExceptions: true, headers: UA });
+        if (r.getResponseCode() !== 200) break;
+        const html = r.getContentText();
+        const before = codes.size;
+        (html.match(/finnkode=(\d{6,})/g) || []).forEach(m =&gt; codes.add(m.split('=')[1]));
+        (html.match(/"ad_id"\s*:\s*(\d{6,})/g) || []).forEach(m =&gt; codes.add(m.match(/\d{6,}/)[0]));
+        if (codes.size === before) break;
+      }
+    }
+    Utilities.sleep(800);
+  });
+  return [...codes];
+}
+
+function details_(code) {
+  const r = UrlFetchApp.fetch(link_(code), { muteHttpExceptions: true, headers: UA });
+  if (r.getResponseCode() !== 200) return null;
+  const html = r.getContentText();
+  const text = html.replace(/&lt;script[\s\S]*?&lt;\/script&gt;|&lt;style[\s\S]*?&lt;\/style&gt;/gi, ' ')
+    .replace(/&lt;[^&gt;]+&gt;/g, ' ').replace(/&amp;nbsp;|&amp;#160;| | /g, ' ').replace(/&amp;amp;/g, '&amp;').replace(/\s+/g, ' ');
+  const num = re =&gt; { const m = text.match(re); return m ? Number(m[1].replace(/\s/g, '')) : null; };
+  const title = (html.match(/&lt;meta property="og:title" content="([^"]*)"/) || [])[1] || '';
+  const addr = (text.match(/([A-ZÆØÅ][\wæøåÆØÅ.\-]*(?: [\wæøåÆØÅ.\-]+){0,3} \d+\s?[A-Z]?, \d{4} [A-ZÆØÅ][a-zæøå]+(?: Verk)?)/) || [])[1] || title;
+  const area = (addr.match(/\d{4} (.+)$/) || [])[1] || '';
+  return {
+    code: code,
+    address: addr.trim(),
+    area: area.trim(),
+    title: title,
+    ask: num(/Prisantydning\s*([\d ]{6,})\s*kr/i),
+    total: num(/Totalpris\s*([\d ]{6,})\s*kr/i),
+    bed: num(/Soverom\s*(\d{1,2})/i),
+    m2: num(/BRA-i\)?\s*(\d[\d ]{1,4})\s*m²/i) || num(/Primærrom\s*(\d[\d ]{1,4})\s*m²/i),
+    plot: num(/Tomteareal\s*(\d[\d ]{1,6})\s*m²/i),
+    sold: /\bSolgt\b/.test(title),
+    ev: /elbillader|ladeboks|ladestasjon|lademulighet|el-lader|lader for elbil/i.test(text),
+    parking: (PARK_WORDS.find(w =&gt; new RegExp(w[0], 'i').test(text)) || [, ''])[1],
+    family: FAMILY_WORDS.filter(w =&gt; new RegExp(w[0], 'i').test(text)).map(w =&gt; w[1])
+  };
+}
+
+function match_(h) {
+  const where = (h.address + ' ' + h.area + ' ' + h.title).toLowerCase();
+  if (!SETTINGS.AREAS.some(a =&gt; where.includes(a.toLowerCase()))) return false;
+  if (h.ask &amp;&amp; h.ask &gt; SETTINGS.MAX_ASKING_PRICE) return false;
+  if (h.bed &amp;&amp; h.bed &lt; SETTINGS.MIN_BEDROOMS) return false;
+  if (h.plot &amp;&amp; h.plot &lt; SETTINGS.MIN_PLOT_M2) return false;
+  if (SETTINGS.REQUIRE_PARKING &amp;&amp; !h.parking) return false;
+  return true;
+}
+
+/* ---------- email ---------- */
+
+function email_(fresh, drops) {
+  const card = (h, extra) =&gt; `&lt;div style="border:1px solid #dfe5dd;border-radius:12px;padding:14px;margin:0 0 12px;font-family:Arial,sans-serif"&gt;
+    &lt;div style="font-size:18px;font-weight:bold;color:#1f3b2d"&gt;${esc_(h.address || 'finnkode ' + h.code)}&lt;/div&gt;
+    &lt;div style="font-size:16px;margin:6px 0"&gt;&lt;b&gt;${h.ask ? fmt_(h.ask) : 'Price on request'}&lt;/b&gt;${h.total ? ' · total ' + fmt_(h.total) : ''}&lt;/div&gt;
+    &lt;div style="color:#5b6a60"&gt;${h.bed || '?'} bedrooms · ${h.m2 || '?'} m² indoor · plot ${h.plot ? h.plot + ' m²' : 'not stated'}&lt;/div&gt;
+    &lt;div style="margin-top:6px;color:${h.ev ? '#2f7d32' : '#5b6a60'}"&gt;Car: ${esc_(h.parking || 'parking not stated')} · ${h.ev ? 'EV charger ✓' : 'EV charger not stated'}&lt;/div&gt;
+    ${h.family &amp;&amp; h.family.length ? '&lt;div style="color:#2f7d32;margin-top:6px"&gt;Family: ' + esc_(h.family.join(' · ')) + '&lt;/div&gt;' : ''}
+    ${extra || ''}
+    &lt;a href="${link_(h.code)}" style="display:inline-block;margin-top:10px;background:#b3372b;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:bold"&gt;Open on finn.no&lt;/a&gt;&lt;/div&gt;`;
+  let html = '&lt;div style="max-width:560px"&gt;';
+  fresh.sort((a, b) =&gt; ((b.family || []).length + (b.ev ? 2 : 0) + (b.parking ? 1 : 0)) - ((a.family || []).length + (a.ev ? 2 : 0) + (a.parking ? 1 : 0)));
+  if (fresh.length) html += `&lt;h2 style="font-family:Arial;color:#1f3b2d"&gt;🏡 ${fresh.length} new ${fresh.length === 1 ? 'house' : 'houses'}&lt;/h2&gt;` + fresh.map(h =&gt; card(h)).join('');
+  if (drops.length) html += `&lt;h2 style="font-family:Arial;color:#1f3b2d"&gt;📉 Price drops&lt;/h2&gt;` + drops.map(h =&gt; card(h,
+    `&lt;div style="color:#2f7d32;font-weight:bold;margin-top:6px"&gt;Was ${fmt_(h.old)}, now ${fmt_(h.ask)}&lt;/div&gt;`)).join('');
+  html += `&lt;p style="font-family:Arial;color:#5b6a60;font-size:13px"&gt;All houses are listed in your Google Sheet: ${SpreadsheetApp.getActive().getUrl()}&lt;/p&gt;&lt;/div&gt;`;
+  const subj = [fresh.length ? fresh.length + ' new' : '', drops.length ? drops.length + ' price drop' + (drops.length &gt; 1 ? 's' : '') : '']
+    .filter(Boolean).join(' + ') + ' — Bærum house search';
+  MailApp.sendEmail({ to: to_(), subject: subj, htmlBody: html });
+}
+
+function problem_(msg) {
+  const p = PropertiesService.getScriptProperties();
+  const day = Utilities.formatDate(new Date(), 'Europe/Oslo', 'yyyy-MM-dd');
+  if (p.getProperty('lastProblem') === day) return; // at most one warning a day
+  p.setProperty('lastProblem', day);
+  MailApp.sendEmail(to_(), 'House assistant needs a look', msg +
+    '\n\nYour saved search on finn.no still works in the meantime. Ask whoever set this up to check the script.');
+}
+
+/* ---------- helpers ---------- */
+
+function sheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET);
+    sh.appendRow(HEAD);
+    sh.getRange(1, 1, 1, HEAD.length).setFontWeight('bold').setBackground('#1f3b2d').setFontColor('#ffffff');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+const to_ = () =&gt; SETTINGS.EMAIL_TO || Session.getEffectiveUser().getEmail();
+const link_ = code =&gt; 'https://www.finn.no/realestate/homes/ad.html?finnkode=' + code;
+const fmt_ = n =&gt; Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' kr';
+const esc_ = s =&gt; String(s).replace(/[&amp;&lt;&gt;"]/g, c =&gt; ({ '&amp;': '&amp;amp;', '&lt;': '&amp;lt;', '&gt;': '&amp;gt;', '"': '&amp;quot;' }[c]));
+
+/* ---------- link to the house page ---------- */
+
+const SHARED = 'Shared';
+const SHARED_KEYS = ['favs', 'hide', 'notes', 'chk', 'gut', 'book', 'prog'];
+
+function doGet(e) {
+  if (e &amp;&amp; e.parameter &amp;&amp; e.parameter.action === 'run') { try { run(); } catch (err) { } }
+  return json_({ ok: true, houses: houses_(), shared: readShared_(), updated: new Date().toISOString() });
+}
+
+function doPost(e) {
+  const body = JSON.parse(e.postData.contents || '{}');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    Object.keys(body.state || {}).forEach(k =&gt; { if (SHARED_KEYS.includes(k)) writeShared_(k, body.state[k]); });
+  } finally { lock.releaseLock(); }
+  return json_({ ok: true, shared: readShared_() });
+}
+
+function houses_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEET);
+  if (!sh || sh.getLastRow() &lt; 2) return [];
+  const v = sh.getDataRange().getValues(), head = v.shift();
+  return v.map(r =&gt; { const o = {}; head.forEach((h, i) =&gt; o[h] = r[i] instanceof Date ? r[i].toISOString() : r[i]); return o; });
+}
+
+function sharedSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(SHARED);
+  if (!sh) { sh = ss.insertSheet(SHARED); sh.appendRow(['key', 'value', 'updated']); sh.hideSheet(); }
+  return sh;
+}
+
+function readShared_() {
+  const sh = sharedSheet_(), out = {};
+  if (sh.getLastRow() &lt; 2) return out;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().forEach(r =&gt; { try { out[r[0]] = JSON.parse(r[1]); } catch (e) { } });
+  return out;
+}
+
+function writeShared_(key, value) {
+  const sh = sharedSheet_();
+  const keys = sh.getLastRow() &gt; 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(r =&gt; r[0]) : [];
+  const i = keys.indexOf(key), row = [key, JSON.stringify(value), new Date()];
+  if (i &gt;= 0) sh.getRange(i + 2, 1, 1, 3).setValues([row]); else sh.appendRow(row);
+}
+
+const json_ = o =&gt; ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+</textarea>
+   <p class="small" style="margin:0">To change the areas, price or garden size, edit the SETTINGS at the top of the script. finn.no has no official feed for this, so if finn.no changes its site the assistant emails you a warning instead of going quiet.</p>
+   <label class="done"><input type="checkbox" class="sdone" data-k="gs"> Done — the email assistant is running</label>
+   <div class="conn">
+    <h4>Connect this page to your sheet</h4>
+    <p class="small" style="margin:4px 0 10px">Keeps the house list live, and gives you both one shared shortlist. In Apps Script: <b>Deploy → New deployment</b> → gear icon → <b>Web app</b>. Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Press Deploy, copy the Web app URL and paste it here. Send the same link to your partner.</p>
+    <div class="crow"><input type="url" id="connUrl" placeholder="https://script.google.com/macros/s/…/exec" aria-label="Web app link"><button class="btn" id="connBtn">Connect</button></div>
+    <div class="crow" id="connOn" hidden><button id="checkNow">Check finn.no now</button><button id="copyLink">Copy link for partner</button><button id="disconn">Disconnect</button></div>
+    <p class="small" id="connMsg" aria-live="polite" style="margin:8px 0 0"></p>
+   </div>
+  </div>
+ </div>
+</div></section>
+
+<style>
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.panel h4{margin:0 0 8px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button[aria-pressed=true]{background:var(--pine);color:#fff;border-color:var(--pine)}
+input[type=range]{width:100%;accent-color:var(--red);height:32px;border:0;background:none;padding:0}
+.val{font-family:Outfit,sans-serif;font-size:19px;font-weight:700;white-space:nowrap}
+.wts{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;border-top:1px solid var(--line);padding-top:14px}
+.wts label{font-size:14px;font-weight:600;display:block}.wts output{font-size:13px;color:var(--mute);font-weight:400}
+.count{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:22px 0 6px}
+@media(max-width:900px){.panel{grid-template-columns:repeat(2,minmax(0,1fr))}.wts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.panel,.wts{grid-template-columns:1fr}}
+</style>
+<span id="decide"></span><main class="band" id="houses"><div class="wrap">
+ <h2 class="h2" style="margin-bottom:14px">The houses</h2>
+ <section class="panel" aria-label="Filters and priorities">
+  <div><h4>Areas</h4><div class="chips" id="areas"></div></div>
+  <div><h4>Max total price</h4><div class="val" id="pv"></div><input type="range" id="price" min="8" max="13.5" step="0.25" value="13.5" aria-label="Max total price in millions"></div>
+  <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h4 style="margin:0">Car</h4><div class="chips"><button id="evOnly" aria-pressed="false">Only houses with EV charger</button><button id="pkOnly" aria-pressed="false">Only houses with garage or parking</button></div></div>
+  <div><h4>Min garden (plot)</h4><div class="val" id="gv"></div><input type="range" id="garden" min="0" max="1000" step="100" value="0" aria-label="Minimum plot size"></div>
+  <div class="wts" id="wts"><h4 style="grid-column:1/-1;margin:0">What matters most to you?</h4></div>
+ </section>
+ <div class="count"><h3 id="countH" style="font-size:24px"></h3>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="qStart">Quick sort: yes / maybe / no</button><select id="sort" aria-label="Sort"><option value="fit">Best match for you</option><option value="plot">Biggest garden</option><option value="price">Lowest price</option><option value="size">Most space</option></select><button id="reset">Reset</button></div></div>
+ <p class="small" style="margin:0 0 16px">Checked on finn.no on 5 December 2026. Houses sell fast, so confirm on finn.no before visiting. “Total” is the asking price plus fees.</p>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.card.star{box-shadow:0 0 0 2px #e2c35a inset}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.card h3{font-size:21px}.where{font-size:14px;color:var(--mute)}
+.score{flex:none;text-align:center;border-radius:12px;padding:6px 10px;background:var(--soft);min-width:66px}
+.score b{display:block;font-family:Outfit,sans-serif;font-size:22px;line-height:1}.score span{font-size:12px;color:var(--mute)}
+.price b{font-family:Outfit,sans-serif;font-size:26px;white-space:nowrap}.price span{font-size:14px;color:var(--mute);margin-left:8px;white-space:nowrap}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0;padding:10px 0;border-block:1px solid var(--line)}
+.facts div{font-size:13px;color:var(--mute)}.facts b{display:block;font-size:17px;color:var(--ink);white-space:nowrap}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:15px}
+.checks li::before{content:"✓";color:var(--leaf);font-weight:700;margin-right:8px}
+.checks li.no{color:var(--mute)}.checks li.no::before{content:"–";color:var(--warn)}
+.checks li.w{color:var(--warn)}.checks li.w::before{content:"!";color:var(--warn)}
+.note{margin:0;font-size:15px}
+details.vw{border:1px solid var(--line);border-radius:12px;padding:0 12px}
+details.vw summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;font-size:15px}
+.vbody{display:grid;gap:8px;padding:4px 0 12px}
+.vbody label{display:flex;gap:10px;align-items:center;font-size:15px}.vbody input[type=checkbox]{width:20px;height:20px;accent-color:var(--leaf);flex:none}
+.vbody input[type=datetime-local]{width:100%}
+.gut{display:flex;gap:4px}.gut button{min-width:44px;padding:0;font-size:20px;border:0;background:none;color:var(--line)}.gut button.on{color:#e2a72e}
+textarea.nt{width:100%;min-height:60px;padding:10px;resize:vertical;font-size:15px}
+.acts{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap}.acts a{flex:1 1 150px}
+.fav{min-width:110px}.fav[aria-pressed=true]{background:#f3d77a;color:#1f3b2d;border-color:#f3d77a}
+.fam{font-size:15px;background:var(--soft);border-radius:10px;padding:8px 12px}.fam b{color:var(--leaf)}
+.hid{margin-top:14px;text-align:center}
+.flags{display:flex;gap:6px;flex-wrap:wrap}.flag{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--red);color:#fff}.flag.drop{background:var(--leaf);color:light-dark(#fff,#0f1712)}
+.car{font-size:15px;color:var(--mute)}.car b{color:var(--ink)}.car.yes{color:var(--leaf)}
+.empty{padding:32px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:14px}
+</style>
+ <div class="grid" id="list"></div>
+</div></main>
+
+<style>
+.vlist{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.vlist li{display:grid;grid-template-columns:120px 1fr auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.vlist .when{font-family:Outfit,sans-serif;font-weight:700;font-size:18px;line-height:1.15}.vlist .when span{display:block;font-size:14px;font-weight:500;color:var(--mute)}
+.vlist li.past{opacity:.55}.vlist .tagx{font-size:13px;color:var(--mute)}
+@media(max-width:560px){.vlist li{grid-template-columns:1fr}}
+</style>
+<section class="band" id="viewings" style="background:var(--soft)"><div class="wrap">
+ <h2 class="h2">Viewings</h2>
+ <p style="margin:8px 0 0">Known viewings plus the ones you book (add a time under “At the viewing” on any house). Sign up on finn.no to get bid updates by SMS.</p>
+ <ul class="vlist" id="vlist"></ul>
+</div></section>
+
+
+
+<style>
+.builder{background:var(--card);border-block:1px solid var(--line)}
+.bgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:start;margin-top:18px}
+.bopt{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 16px}
+.bopt label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.bopt input{width:18px;height:18px;accent-color:var(--red)}
+.out{background:var(--soft);border-radius:14px;padding:18px}
+details.more summary{cursor:pointer;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-family:Outfit,sans-serif;font-size:20px;list-style:none}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::after{content:"+";font-size:28px;color:var(--mute)}details.more[open] summary::after{content:"–"}
+@media(max-width:760px){.bgrid{grid-template-columns:1fr}}
+</style>
+<section class="band builder" id="builder"><div class="wrap">
+ <details class="more"><summary><span><b>Search finn.no your own way</b><br><span class="small">Different area, price or bedrooms</span></span></summary>
+ <div class="bgrid">
+  <div>
+   <h4>Area</h4><div class="bopt" id="bArea"></div>
+   <h4>House type</h4><div class="bopt" id="bType"></div>
+   <h4>Bedrooms</h4><div class="bopt" id="bBed"></div>
+   <h4>Max asking price</h4><div class="bopt" id="bPrice"></div>
+  </div>
+  <div class="out"><div id="bSum" style="font-weight:600"></div><div id="bLinks" style="display:grid;gap:8px;margin-top:14px"></div></div>
+ </div></details>
+</div></section>
+
+<style>
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px}
+.tips h3{font-size:20px;margin-bottom:8px}.tips ul{margin:0;padding-left:20px}.tips li{margin:6px 0}
+dl.words{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:0}dl.words dt{font-weight:600}dl.words dd{margin:0}
+</style>
+<p class="wrap small" style="padding:0 max(5vw,16px) 40px">Stars, notes and checklists are saved on this phone or computer only. The house list is a snapshot; the alerts keep you up to date. finn.no is always the source of truth for price and status.</p>
+
+<style>
+.tray{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--pine);color:#fff;padding:12px max(5vw,16px);display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;transform:translateY(110%);transition:transform .25s}
+.tray.on{transform:none}.tray b{font-family:Outfit,sans-serif;font-size:18px}
+.tray .row{display:flex;gap:8px;flex-wrap:wrap}.tray button{background:#fff;color:var(--pine);border:0;font-weight:600}
+#copied{font-size:14px;color:#cfe0d3}
+@media(max-width:560px){.tray{padding:10px 12px;gap:8px}.tray .row{flex-wrap:nowrap;width:100%}.tray .row button{flex:1;font-size:14px;padding:0 8px}}
+dialog{border:0;border-radius:16px;padding:0;max-width:min(900px,94vw);width:100%;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.qs{padding:20px}.qb{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;margin-top:18px}.qb button{min-height:52px}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600;white-space:nowrap}td.n{white-space:nowrap}
+</style>
+<div class="tray" id="tray" role="region" aria-label="Your shortlist">
+ <div><b id="trayN"></b> <span id="copied" aria-live="polite"></span></div>
+ <div class="row"><button id="cmp">Compare</button><button id="copy">Copy to send</button></div>
+</div>
+<dialog id="dlg"><div class="dh"><h3 id="dlgT">Your shortlist side by side</h3><button id="close">Close</button></div><div class="scroll" id="dlgB"></div></dialog>
+
+<script>
+{
+const F='https://www.finn.no/realestate/homes/ad.html?finnkode=';
+const BASE='https://www.finn.no/realestate/homes/search.html?location=1.20003.20045';
+const HOUSES=[
+ {id:'458339740',park:'Parking spaces',ev:1,kids:['child-friendly','quiet cul-de-sac','fenced garden','playhouse','metro and bus nearby'],a:'Humleveien 35',area:'Bekkestua',pref:2,type:'Semi-detached',ask:12990000,tot:13315840,m2:160,bed:4,plot:754,yr:1984,note:'Fenced garden with fruit trees, a playhouse and a 36 m² terrace, on a quiet cul-de-sac. Has a rental unit (hybel).',w:'Total is just over 13 million'},
+ {id:'476213654',park:'Garage + extra parking',ev:0,kids:['child-friendly','schools nearby','metro nearby'],a:'Dagaliveien 9',area:'Bekkestua',pref:2,type:'Detached',ask:11750000,tot:12044840,m2:142,bed:4,plot:395,yr:1979,note:'Sunny with a view and a garage. Short walk to Bekkestua centre, schools and metro.'},
+ {id:'464525694',park:'Double garage + yard parking',ev:0,kids:['private, secluded garden'],a:'Terrasseveien 44 D',area:'Høvik',pref:2,type:'Detached',ask:8790000,tot:9011100,m2:238,bed:4,plot:700,yr:1960,note:'Sunny, private garden with lots of space, two fireplaces and a double garage.',w:'Needs updating; energy rating F'},
+ {id:'444972387',a:'Terrasseveien 38 C',area:'Høvik',pref:2,type:'Semi-detached',ask:12490000,tot:12615250,m2:132,bed:4,plot:null,yr:'new build',note:'New semi-detached home, still being built.',w:'Ask for completion date and garden size'},
+ {id:'481794585',park:'Double garage',ev:1,kids:['quiet street','schools nearby','metro nearby','forest trails close'],a:'Erik Werenskiolds vei 10',area:'Haslum',pref:1,type:'Detached',ask:11950000,tot:12249840,m2:210,bed:5,plot:1012,yr:1965,note:'67 m² terrace off the living room, double garage with EV charger. Quiet street next to Bekkestua.',v:['2026-12-06T12:00','2026-12-07T17:30']},
+ {id:'481079714',park:'Carport',ev:0,kids:['family-friendly','flat garden','metro walkable'],a:'Erik Werenskiolds vei 3',area:'Haslum',pref:1,type:'Detached',ask:8900000,tot:9123590,m2:128,bed:4,plot:504,yr:1965,note:'Flat, sunny garden reached from the living room via a terrace with pergola. Walking distance to the metro.',w:'All bedrooms are upstairs',up:1},
+ {id:'461859261',kids:['forest trails close'],a:'Neslia 46B',area:'Haslum',pref:1,type:'Detached',ask:11950000,tot:12249840,m2:286,bed:5,plot:1830,yr:1850,note:'Large 1850 villa on a historic farm estate near Bærumsmarka, with fjord views.',w:'Old house with renovation needs'},
+ {id:'480592437',a:'Gabbroveien 20',area:'Other Bærum',pref:0,type:'Detached',ask:12490000,tot:12590000,m2:164,bed:4,plot:null,yr:null,note:'Kolsås, further west.'},
+ {id:'473776733',a:'Solhaugveien 41 A',area:'Other Bærum',pref:0,type:'Detached',ask:10990000,tot:11265840,m2:205,bed:4,plot:null,yr:null,note:'Sandvika, close to shops and trains.'},
+ {id:'479913324',a:'Hiltonåsen 76',area:'Other Bærum',pref:0,type:'Semi-detached',ask:10700000,tot:10968590,m2:163,bed:4,plot:null,yr:null,note:'Slependen, semi-detached.'}
+];
+const CHK=[['bedE','Bedroom on the entry floor'],['bathE','Bathroom on the entry floor'],['steps','Few steps to the front door'],['garden','Flat, sunny part of the garden'],['quiet','Quiet street'],['cond','Good condition, no big fixes'],['trans','Easy walk to metro, train or bus'],['safe','Safe for kids: little traffic, no steep drops'],['kg','Kindergarten or school within walking distance'],['ev','EV charger, or room to install one (ask about the fuse size)'],['pk','Parking close to the door (carrying kids and shopping)']];
+const AREAS=['Bekkestua','Høvik','Haslum','Other Bærum'];
+const WT=[['kids','Good for small kids'],['garden','Big garden'],['price','Low price'],['loc','Preferred area'],['space','More space']];
+const WL=['Not important','A little','Important','Very important'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const M=n=>(n/1e6).toLocaleString('en-GB',{minimumFractionDigits:1,maximumFractionDigits:2})+' M kr';
+const K=n=>Math.round(n).toLocaleString('nb-NO')+' kr';
+let L=HOUSES.slice();
+const st={favs:[],notes:{},chk:{},gut:{},book:{},w:{kids:3,garden:3,price:2,space:1,loc:2},setup:{},hide:[],prog:{}};
+try{Object.assign(st,JSON.parse(localStorage.getItem('bh3')||'{}'))}catch(e){}
+st.w.kids=st.w.kids??3;st.hide=st.hide||[];st.prog=st.prog||{};
+const persist=()=>{try{localStorage.setItem('bh3',JSON.stringify(st))}catch(e){}};
+const save=()=>{persist();queuePush()};
+let areas=new Set(['Bekkestua','Høvik','Haslum']),evOnly=false,pkOnly=false;
+const price=$('price'),garden=$('garden'),sort=$('sort');
+
+/* scoring: each factor 0..1, weighted by what the family says matters */
+let pr,sz;function ranges(){const t=L.map(h=>h.tot).filter(Boolean),m=L.map(h=>h.m2).filter(Boolean);pr=[Math.min(...t),Math.max(...t)+1];sz=[Math.min(...m),Math.max(...m)+1]}ranges();
+function match(h){
+ const f={garden:h.plot?Math.min(1,h.plot/900):.35,price:h.tot?1-(h.tot-pr[0])/(pr[1]-pr[0]):.4,space:h.m2?(h.m2-sz[0])/(sz[1]-sz[0]):.4,loc:h.pref/2,kids:Math.min(1,(h.kids||[]).length/3)};
+ let s=0,t=0;for(const k in f){s+=f[k]*st.w[k];t+=st.w[k]}
+ let v=t?s/t:.5; if(h.ev)v+=.04; if(!h.park)v-=.03; if(h.tot>13e6)v-=.05; if(h.up)v-=.05; if(h.isNew)v+=.02;
+ return Math.max(5,Math.min(99,Math.round(v*100)));
+}
+function checks(h){
+ const c=[[h.pref===2?'':'no',h.pref===2?'Preferred area ('+h.area+')':h.pref?'Next to Bekkestua':'Outside the preferred areas'],
+  [h.tot<=13e6?'':'no',h.tot<=13e6?'Within 13 million total':'Slightly over budget'],
+  [h.plot>=600?'':'no',h.plot?(h.plot>=600?'Big garden ('+h.plot.toLocaleString('en-GB')+' m²)':'Smaller garden ('+h.plot+' m²)'):'Garden size not stated'],
+  ['',h.bed+' bedrooms']];
+ if(h.w)c.push(['w',h.w]);return c;
+}
+const vScore=id=>{const c=st.chk[id]||{};return CHK.filter(x=>c[x[0]]).length};
+function render(){
+ $('areas').innerHTML=AREAS.map(a=>`<button aria-pressed="${areas.has(a)}" data-a="${a}">${a}</button>`).join('');
+ const pm=+price.value,gm=+garden.value;
+ $('pv').textContent=pm>=13.5?'Any':'≤ '+pm.toFixed(2).replace(/\.?0+$/,'')+' M kr';
+ $('gv').textContent=gm?gm+' m²+':'Any';
+ let r=L.filter(h=>!st.hide.includes(h.id)&&(!evOnly||h.ev)&&(!pkOnly||h.park)&&areas.has(h.area)&&(pm>=13.5||h.tot<=pm*1e6)&&(!gm||(h.plot||0)>=gm));
+ const k=sort.value;
+ r.sort((x,y)=>k==='plot'?(y.plot||0)-(x.plot||0):k==='price'?x.tot-y.tot:k==='size'?y.m2-x.m2:match(y)-match(x));
+ $('countH').textContent=r.length+(r.length===1?' house matches':' houses match');
+ $('list').innerHTML=(r.length?r.map(card).join(''):'<div class="empty">No houses match. Try a higher price, a smaller garden or more areas.<br><br><button id="reset2">Reset filters</button></div>')+(st.hide.length?`<div class="hid" style="grid-column:1/-1"><button id="unhide">Show ${st.hide.length} hidden ${st.hide.length===1?'house':'houses'}</button></div>`:'');
+ const n=st.favs.length;$('tray').classList.toggle('on',n>0);$('trayN').textContent=n+' starred';
+ renderViewings();renderToday();
+}
+const visible=()=>L.filter(h=>!st.hide.includes(h.id)&&h.area!=='Other Bærum').sort((a,b)=>match(b)-match(a));
+function upcoming(){const now=new Date(),it=[];L.forEach(h=>{(h.v||[]).forEach(t=>it.push([t,h]));if(st.book[h.id])it.push([st.book[h.id],h])});return it.filter(x=>new Date(x[0])>now).sort((a,b)=>a[0].localeCompare(b[0]))[0]}
+const J=[['alerts','Alerts are on',()=>st.setup.finn||st.setup.gs],['short','Shortlist made (star 2–3 houses)',()=>st.favs.length>=2],['view','A viewing booked',()=>Object.values(st.book).some(Boolean)],['bank','Financing confirmed by the bank',null],['bid','Top price agreed between you',null]];
+function renderToday(){
+ $('journey').innerHTML=J.map(([k,l,f],i)=>{const ok=f?!!f():!!st.prog[k];return `<li class="${ok?'ok':''}">${f?`<i>${ok?'✓':i+1}</i><span>${l}</span>`:`<label><input type="checkbox" data-p="${k}"${ok?' checked':''}><i>${ok?'✓':i+1}</i><span>${l}</span></label>`}</li>`}).join('');
+ const t=visible()[0];
+ $('topPick').innerHTML=t?`<b><a href="#h-${t.id}">${esc(t.a)}</a></b><span>${match(t)}% match · ${M(t.ask)}</span>`:'<span>Nothing left — show hidden houses</span>';
+ const u=upcoming();
+ $('nextView').innerHTML=u?`<b>${new Date(u[0]).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} ${new Date(u[0]).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</b><span>${esc(u[1].a)}</span>`:'<span>None booked yet</span>';
+ const step=!(st.setup.finn||st.setup.gs)?['Turn on alerts','Two minutes, once. New houses then come to you.','#alerts','Show me how']
+  :st.favs.length<2?['Pick your favourites','Go through the houses quickly: yes, maybe or no. About 5 minutes.','#decide','Start quick sort']
+  :!Object.values(st.book).some(Boolean)?['Book a viewing','Open a starred house on finn.no and sign up for a viewing.','#viewings','See viewings']
+  :!st.prog.bank?['Call the bank','Ask the bank to confirm your financing.','#houses','See your houses']
+  :!st.prog.bid?['Agree your top price','Decide together, before bidding starts.','#houses','See your houses']
+  :['You are ready to bid','Good luck!','#houses','See your houses'];
+ $('nextStep').innerHTML=`<b>${step[0]}</b><p>${step[1]}</p>${step[2]==='#decide'?`<button class="btn" id="goDecide">${step[3]}</button>`:`<a class="btn" href="${step[2]}">${step[3]}</a>`}`;
+}
+$('journey').addEventListener('change',e=>{const k=e.target.dataset.p;if(k){st.prog[k]=e.target.checked;save();renderToday()}});
+/* quick sort: one house at a time */
+let qi=0,ql=[];
+function qShow(){
+ const h=ql[qi];
+ if(!h){$('dlgB').innerHTML=`<div class="qs"><h3 style="font-size:26px">All done</h3><p>You starred ${st.favs.length} ${st.favs.length===1?'house':'houses'}. Next: book a viewing.</p><button class="btn" id="qClose">Back to the list</button></div>`;return}
+ $('dlgB').innerHTML=`<div class="qs"><div class="small">${qi+1} of ${ql.length}</div>
+  <h3 style="font-size:26px;margin:4px 0">${esc(h.a)}</h3><div class="where">${esc(h.area)} · ${esc(h.type)} · ${match(h)}% match</div>
+  <div class="price" style="margin:12px 0"><b>${M(h.ask)}</b></div>
+  <dl class="facts"><div>Bedrooms<b>${h.bed}</b></div><div>Indoor<b>${h.m2} m²</b></div><div>Plot<b>${h.plot?h.plot.toLocaleString('en-GB')+' m²':'—'}</b></div></dl>
+  <div class="car ${h.ev?'yes':''}" style="margin-top:12px"><b>Car:</b> ${esc(h.park||'Parking not stated')} · ${h.ev?'EV charger ✓':'EV charger not stated'}</div>
+  ${h.kids&&h.kids.length?`<div class="fam" style="margin-top:12px"><b>For the kids:</b> ${esc(h.kids.join(' · '))}</div>`:''}
+  <p class="note" style="margin:12px 0">${esc(h.note)}${h.w?' <span style="color:var(--warn)">'+esc(h.w)+'.</span>':''}</p>
+  <a href="${F+h.id}" class="small">See photos on finn.no ↗</a>
+  <div class="qb"><button data-q="no">Not for us</button><button data-q="maybe">Maybe</button><button data-q="yes" class="btn">Love it ★</button></div></div>`;
+}
+document.addEventListener('click',e=>{
+ if(e.target.id==='goDecide'||e.target.id==='qStart'){ql=L.filter(h=>!st.hide.includes(h.id)&&!st.favs.includes(h.id)&&h.area!=='Other Bærum').sort((a,b)=>match(b)-match(a));qi=0;openDlg('Quick sort',''); qShow()}
+ if(e.target.id==='qClose'){try{$('dlg').close()}catch(_){$('dlg').removeAttribute('open')}}
+ const q=e.target.closest('[data-q]');if(q){const h=ql[qi],v=q.dataset.q;if(v==='yes'&&!st.favs.includes(h.id))st.favs.push(h.id);if(v==='no')st.hide.push(h.id);save();qi++;qShow();render()}
+});
+function card(h){
+ const f=st.favs.includes(h.id),c=st.chk[h.id]||{},g=st.gut[h.id]||0,vs=vScore(h.id);
+ return `<article class="card${f?' star':''}" id="h-${h.id}">
+  <div class="top"><div><h3>${esc(h.a)}</h3><div class="where">${esc(h.area==='Other Bærum'?'Bærum':h.area)} · ${esc(h.type)}${h.yr?' · '+esc(typeof h.yr==='number'?'built '+h.yr:h.yr):''}</div></div>
+   <div class="score" title="How well it fits what matters to you"><b>${match(h)}%</b><span>match</span></div></div>
+  <div class="price"><b>${M(h.ask)}</b><span>total ${M(h.tot)}</span></div>
+  <dl class="facts"><div>Bedrooms<b>${h.bed}</b></div><div>Indoor<b>${h.m2} m²</b></div><div>Plot<b>${h.plot?h.plot.toLocaleString('en-GB')+' m²':'—'}</b></div></dl>
+  ${h.isNew||h.drop?`<div class="flags">${h.isNew?'<span class="flag">New this week</span>':''}${h.drop?`<span class="flag drop">Price dropped · ${esc(h.drop)}</span>`:''}</div>`:''}
+  <div class="car ${h.ev?'yes':''}"><b>Car:</b> ${esc(h.park||'Parking not stated')} · ${h.ev?'EV charger ✓':'EV charger not stated — ask the agent'}</div>
+  ${h.kids&&h.kids.length?`<div class="fam"><b>For the kids:</b> ${esc(h.kids.join(' · '))}</div>`:''}
+  <ul class="checks">${checks(h).map(x=>`<li class="${x[0]}">${esc(x[1])}</li>`).join('')}</ul>
+  <p class="note">${esc(h.note)}</p>
+  <details class="vw" data-d="${h.id}"${st.open===h.id?' open':''}><summary>At the viewing${vs?` · ${vs}/${CHK.length} ticked`:''}${g?' · '+'★'.repeat(g):''}</summary><div class="vbody">
+   <label style="display:grid;gap:4px">Viewing booked for<input type="datetime-local" data-b="${h.id}" value="${esc(st.book[h.id]||'')}"></label>
+   ${CHK.map(x=>`<label><input type="checkbox" data-c="${h.id}" data-k="${x[0]}"${c[x[0]]?' checked':''}>${esc(x[1])}</label>`).join('')}
+   <div style="font-size:15px">Gut feeling</div><div class="gut">${[1,2,3,4,5].map(i=>`<button data-g="${h.id}" data-v="${i}" class="${i<=g?'on':''}" aria-label="${i} of 5">★</button>`).join('')}</div>
+   <textarea class="nt" data-n="${h.id}" placeholder="Notes, e.g. 'Ask about the garden slope'" aria-label="Notes">${esc(st.notes[h.id]||'')}</textarea>
+  </div></details>
+  <div class="acts"><a class="btn" href="${F+h.id}">Open on finn.no ↗</a><button class="fav" data-f="${h.id}" aria-pressed="${f}">${f?'★ Starred':'☆ Star'}</button><button data-hide="${h.id}" title="Hide this house">Not for us</button></div>
+ </article>`;
+}
+function renderViewings(){
+ const now=new Date(),items=[];
+ L.forEach(h=>{(h.v||[]).forEach(t=>items.push([t,h,'Open viewing']));if(st.book[h.id])items.push([st.book[h.id],h,'Your booking'])});
+ items.sort((a,b)=>a[0].localeCompare(b[0]));
+ $('vlist').innerHTML=items.length?items.map(([t,h,kind])=>{const d=new Date(t);const past=d<now;
+  return `<li class="${past?'past':''}"><div class="when">${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}<span>${d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span></div>
+  <div><b>${esc(h.a)}</b>, ${esc(h.area)}<div class="tagx">${kind}${past?' · passed':''}</div></div><a class="btn" href="${F+h.id}">Sign up ↗</a></li>`}).join(''):'<li><div></div><div>No viewings yet. Most houses here show by appointment — ask the agent on finn.no.</div></li>';
+}
+function reset(){evOnly=pkOnly=false;$('evOnly').setAttribute('aria-pressed',false);$('pkOnly').setAttribute('aria-pressed',false);areas=new Set(['Bekkestua','Høvik','Haslum']);price.value=13.5;garden.value=0;sort.value='fit';render()}
+
+/* priority sliders */
+$('wts').insertAdjacentHTML('beforeend',WT.map(([k,l])=>`<div><label for="w-${k}">${l} <output id="wo-${k}">${WL[st.w[k]]}</output></label><input type="range" id="w-${k}" data-w="${k}" min="0" max="3" step="1" value="${st.w[k]}"></div>`).join(''));
+$('wts').addEventListener('input',e=>{const k=e.target.dataset.w;if(!k)return;st.w[k]=+e.target.value;$('wo-'+k).textContent=WL[st.w[k]];save();render()});
+
+$('areas').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;areas.has(a)?areas.delete(a):areas.add(a);render()});
+$('list').addEventListener('click',e=>{
+ if(e.target.id==='reset2')return reset();
+ if(e.target.id==='unhide'){st.hide=[];save();return render()}
+ const hb=e.target.closest('[data-hide]');if(hb){st.hide.push(hb.dataset.hide);st.favs=st.favs.filter(x=>x!==hb.dataset.hide);save();return render()}
+ const fb=e.target.closest('[data-f]');if(fb){const id=fb.dataset.f;st.favs=st.favs.includes(id)?st.favs.filter(x=>x!==id):[...st.favs,id];save();return render()}
+ const gb=e.target.closest('[data-g]');if(gb){const id=gb.dataset.g,v=+gb.dataset.v;st.gut[id]=st.gut[id]===v?0:v;st.open=id;save();return render()}
+});
+$('list').addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.c){const id=t.dataset.c;(st.chk[id]=st.chk[id]||{})[t.dataset.k]=t.checked;st.open=id;save();render()}
+ if(t.dataset.b){st.book[t.dataset.b]=t.value;st.open=t.dataset.b;save();render()}});
+$('list').addEventListener('input',e=>{const t=e.target.closest('[data-n]');if(t){st.notes[t.dataset.n]=t.value;save()}});
+$('list').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.d){if(d.open)st.open=d.dataset.d;else if(st.open===d.dataset.d)st.open=null}},true);
+[price,garden,sort].forEach(el=>el.addEventListener('input',render));
+$('reset').addEventListener('click',reset);
+[['evOnly',v=>evOnly=v],['pkOnly',v=>pkOnly=v]].forEach(([id,set])=>$(id).addEventListener('click',e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',on);set(on);render()}));
+
+/* shortlist tray */
+const favL=()=>L.filter(h=>st.favs.includes(h.id));
+var openDlg=(t,html)=>{$('dlgT').textContent=t;$('dlgB').innerHTML=html;try{$('dlg').showModal()}catch(e){$('dlg').setAttribute('open','')}};
+$('copy').addEventListener('click',async()=>{
+ const txt='House shortlist – Bærum\n\n'+favL().map(h=>`• ${h.a}, ${h.area==='Other Bærum'?'Bærum':h.area}\n  ${M(h.ask)} asking (${M(h.tot)} total) · ${h.bed} bedrooms · ${h.m2} m²${h.plot?' · plot '+h.plot+' m²':''}${st.gut[h.id]?'\n  Gut feeling: '+'★'.repeat(st.gut[h.id]):''}${st.notes[h.id]?'\n  Note: '+st.notes[h.id]:''}\n  ${F+h.id}`).join('\n\n');
+ try{await navigator.clipboard.writeText(txt);$('copied').textContent='Copied — paste into a message';setTimeout(()=>$('copied').textContent='',4000)}
+ catch(e){openDlg('Copy your shortlist','<div style="padding:16px"><p style="margin:0 0 8px">Select all the text and copy it:</p><textarea id="cpTxt" class="nt" style="min-height:280px" readonly></textarea></div>');$('cpTxt').value=txt;$('cpTxt').select()}
+});
+$('cmp').addEventListener('click',()=>{
+ const f=favL(),rows=[['Match',h=>match(h)+'%'],['Area',h=>h.area],['Type',h=>h.type],['Asking',h=>M(h.ask)],['Total',h=>M(h.tot)],['Bedrooms',h=>h.bed],['Indoor',h=>h.m2+' m²'],['Plot',h=>h.plot?h.plot+' m²':'—'],['Built',h=>h.yr||'—'],['Parking',h=>h.park||'Not stated'],['EV charger',h=>h.ev?'Yes':'Not stated'],['Viewing checklist',h=>vScore(h.id)+'/'+CHK.length],['Gut feeling',h=>st.gut[h.id]?'★'.repeat(st.gut[h.id]):'—'],['Watch out',h=>h.w||'—'],['Notes',h=>st.notes[h.id]||'—']];
+ openDlg('Your shortlist side by side',`<table><tr><th></th>${f.map(h=>`<th><a href="${F+h.id}">${esc(h.a)} ↗</a></th>`).join('')}</tr>`+rows.map(r=>`<tr><th>${r[0]}</th>${f.map(h=>`<td class="${/Asking|Total/.test(r[0])?'n':''}">${esc(r[1](h))}</td>`).join('')}</tr>`).join('')+'</table>');
+});
+$('close').addEventListener('click',()=>{try{$('dlg').close()}catch(e){$('dlg').removeAttribute('open')}});
+
+
+
+/* alerts */
+const AQ=BASE+'&property_type=1&property_type=2&price_to=13000000&min_bedrooms=4&q=';
+$('aBek').href=AQ+'Bekkestua';$('aHov').href=AQ+encodeURIComponent('Høvik');$('aHas').href=AQ+'Haslum';
+document.querySelectorAll('.sdone').forEach(c=>{c.checked=!!st.setup[c.dataset.k];c.addEventListener('change',()=>{st.setup[c.dataset.k]=c.checked;save();renderToday()})});
+$('copyGs').addEventListener('click',async()=>{const t=$('gs');try{await navigator.clipboard.writeText(t.value);$('gsMsg').textContent=' Copied — now paste it into Apps Script'}catch(e){t.focus();t.select();$('gsMsg').textContent=' Selected — press Copy (Ctrl/⌘+C)'}});
+
+/* search builder */
+const B={area:[['Bekkestua','Bekkestua',1],['Høvik','Høvik',1],['Haslum','Haslum',0],['All Bærum','',0]],type:[['Detached','1',1],['Semi-detached','2',1],['Terraced','4',0]],bed:[['3+',3],['4+',4],['5+',5]],price:[['11 M',11e6],['12 M',12e6],['13 M',13e6]]};
+$('bArea').innerHTML=B.area.map(a=>`<label><input type="checkbox" name="ba" value="${a[1]}" ${a[2]?'checked':''}>${a[0]}</label>`).join('');
+$('bType').innerHTML=B.type.map(a=>`<label><input type="checkbox" name="bt" value="${a[1]}" ${a[2]?'checked':''}>${a[0]}</label>`).join('');
+$('bBed').innerHTML=B.bed.map(a=>`<label><input type="radio" name="bb" value="${a[1]}" ${a[1]===4?'checked':''}>${a[0]}</label>`).join('');
+$('bPrice').innerHTML=B.price.map(a=>`<label><input type="radio" name="bpr" value="${a[1]}" ${a[1]===13e6?'checked':''}>${a[0]}</label>`).join('');
+function build(){
+ const ar=[...document.querySelectorAll('[name=ba]:checked')].map(i=>i.value),ty=[...document.querySelectorAll('[name=bt]:checked')].map(i=>i.value);
+ const bed=+(document.querySelector('[name=bb]:checked')||{}).value||4,bp=+(document.querySelector('[name=bpr]:checked')||{}).value||13e6;
+ const q=BASE+ty.map(t=>'&property_type='+t).join('')+'&price_to='+bp+'&min_bedrooms='+bed;
+ const list=ar.includes('')||!ar.length?[['all of Bærum','']]:ar.map(a=>[a,a]);
+ $('bSum').textContent=`${ty.length?'':'Any type · '}${bed}+ bedrooms · up to ${M(bp)} asking`;
+ $('bLinks').innerHTML=list.map(a=>`<a class="btn" href="${q+(a[1]?'&q='+encodeURIComponent(a[1]):'')}">Search ${esc(a[0])} ↗</a>`).join('')+'<p class="small" style="margin:6px 0 0">On finn.no, tap “Lagre søk” to get alerts for this search.</p>';
+}
+$('builder').addEventListener('change',build);
+build();
+/* live link to the family's Google Sheet: house list + one shared shortlist */
+const SK=['favs','hide','notes','chk','gut','book','prog'];
+const DEF={favs:[],hide:[],notes:{},chk:{},gut:{},book:{},prog:{}};
+let conn='';try{conn=localStorage.getItem('bh-url')||''}catch(e){}
+let dirty=new Set(),pushT=null,snap={},lastPull=0,sheetN=0;
+const msg=t=>{$('connMsg').textContent=t};
+function syncLine(t){$('syncLine').textContent=t}
+function queuePush(){if(!conn)return;SK.forEach(k=>{if(JSON.stringify(st[k])!==snap[k])dirty.add(k)});clearTimeout(pushT);pushT=setTimeout(push,700)}
+async function push(){
+ if(!conn||!dirty.size)return;const state={};dirty.forEach(k=>state[k]=st[k]);dirty.clear();
+ syncLine('Saving…');
+ try{const r=await fetch(conn,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({state})});const j=await r.json();
+  Object.keys(state).forEach(k=>snap[k]=JSON.stringify(state[k]));syncLine('Saved for both of you ✓ · '+sheetN+' houses from your sheet')}
+ catch(e){Object.keys(state).forEach(k=>dirty.add(k));syncLine('Offline — your changes will be saved when you are back online')}
+}
+const typing=()=>{const a=document.activeElement;return a&&$('list').contains(a)&&/TEXTAREA|INPUT/.test(a.tagName)};
+function applyShared(sh,first){
+ sh=sh||{};const missing=[];
+ SK.forEach(k=>{if(k in sh){if(!dirty.has(k)){st[k]=sh[k];snap[k]=JSON.stringify(sh[k])}}else if(JSON.stringify(st[k])!==JSON.stringify(DEF[k]))missing.push(k);else snap[k]=JSON.stringify(st[k])});
+ if(first&&missing.length){missing.forEach(k=>dirty.add(k));push()}
+ persist();
+}
+const pd=v=>{if(!v)return null;const d=new Date(String(v).replace(' ','T'));return isNaN(d)?null:d};
+function fromSheet(r){
+ const code=String(r.finnkode),known=HOUSES.find(h=>h.id===code),area=String(r.Area||'').trim();
+ const inA=['Bekkestua','Høvik','Haslum'].includes(area);
+ const h=Object.assign({},known||{id:code,a:String(r.Address||'').split(',')[0]||'finnkode '+code,area:inA?area:'Other Bærum',pref:['Bekkestua','Høvik'].includes(area)?2:area==='Haslum'?1:0,type:'House',note:'Found by your assistant. Open on finn.no for photos and details.',yr:null});
+ const n=k=>+r[k]||0;
+ h.ask=n('Asking (kr)')||h.ask;h.tot=n('Total (kr)')||h.tot||h.ask;h.bed=n('Bedrooms')||h.bed||'?';h.m2=n('Indoor m²')||h.m2||0;h.plot=n('Plot m²')||h.plot||null;
+ if(!known){const f=String(r['Family-friendly']||'');h.kids=f?f.split(', '):[];const p=String(r.Parking||'');h.park=p&&p!=='not stated'?p[0].toUpperCase()+p.slice(1):null}
+ if(r['EV charger']==='yes')h.ev=1;
+ const fs=pd(r['First seen']);h.isNew=!known&&fs&&(Date.now()-fs)<7*864e5;
+ const hist=String(r['Price history']||'');if(hist.includes('→')){const p=hist.split('→').map(x=>x.trim());h.drop='was '+p[0]}
+ h.gone=/Gone|Sold/i.test(String(r.Status||''));
+ return h;
+}
+async function pull(first){
+ if(!conn)return;syncLine('Updating from your sheet…');
+ try{const r=await fetch(conn,{cache:'no-store'});const j=await r.json();if(!j.ok)throw 0;
+  const live=(j.houses||[]).filter(r=>r.finnkode).map(fromSheet);sheetN=live.length;
+  const ids=new Set(live.map(h=>h.id));
+  L=live.filter(h=>!h.gone).concat(HOUSES.filter(h=>!ids.has(h.id)));ranges();
+  applyShared(j.shared,first);lastPull=Date.now();
+  if(!typing())render();
+  syncLine('Live · '+sheetN+' houses from your sheet · updated '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}));
+  $('connOn').hidden=false;msg('Connected ✓');return true}
+ catch(e){syncLine('Could not reach your sheet just now.');msg('Could not connect. Check the link ends with /exec and that access is set to Anyone. Inside the Claude app the live link is blocked — use the downloaded file.');return false}
+}
+$('connBtn').addEventListener('click',async()=>{const u=$('connUrl').value.trim();if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){msg('That does not look like a Google Apps Script link.');return}
+ conn=u;try{localStorage.setItem('bh-url',u)}catch(e){}msg('Connecting…');if(!(await pull(true))){conn='';try{localStorage.removeItem('bh-url')}catch(e){}}});
+$('disconn').addEventListener('click',()=>{conn='';try{localStorage.removeItem('bh-url')}catch(e){}$('connOn').hidden=true;$('connUrl').value='';L=HOUSES.slice();ranges();render();syncLine('');msg('Disconnected. Your stars stay on this device.')});
+$('checkNow').addEventListener('click',async()=>{msg('Checking finn.no — this can take a minute…');try{await fetch(conn+(conn.includes('?')?'&':'?')+'action=run',{cache:'no-store'})}catch(e){}await pull();msg('Checked ✓')});
+$('copyLink').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(conn);msg('Link copied — send it to your partner and ask them to paste it under “Connect”.')}catch(e){$('connUrl').value=conn;$('connUrl').select();msg('Link selected — copy it and send it to your partner.')}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&conn&&Date.now()-lastPull>30000)pull()});
+setInterval(()=>{if(!document.hidden&&conn)pull()},120000);
+if(conn){$('connUrl').value=conn;pull(true)}
+render();
+}
+</script>
+</body>
+</html>
