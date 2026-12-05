@@ -10,9 +10,9 @@
 /* VOICE: a calm personal assistant for a family buying a house; every step obvious
    IDEA: an estate agent's window card that sorts itself to what this family cares about
    PICTURE: the live shortlist with match %, under a pine-green header with three steps
-   COLOUR/TYPE: pine green, white cards, deep green buttons, no orange, leaf green for "fits"; Outfit + Inter
+   COLOUR/TYPE: pine green, white cards, falu red buttons, leaf green for "fits"; Outfit + Inter
    LAYOUT: steps, alerts, priorities, cards, viewings, search builder, shortlist tray */
-:root{color-scheme:light dark;--bg:light-dark(#f6f7f3,#0f1712);--card:light-dark(#fff,#18231c);--ink:light-dark(#17221b,#e9efe9);--mute:light-dark(#5b6a60,#9fb0a4);--line:light-dark(#dfe5dd,#2a3a2f);--pine:#1f3b2d;--red:#2e6b3f;--leaf:light-dark(#2f7d32,#8fd08a);--warn:light-dark(#8b1e2d,#f28b9b);--soft:light-dark(#eef3ec,#22322a);--sun:light-dark(#eef5ef,#16241b)}
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f3,#0f1712);--card:light-dark(#fff,#18231c);--ink:light-dark(#17221b,#e9efe9);--mute:light-dark(#5b6a60,#9fb0a4);--line:light-dark(#dfe5dd,#2a3a2f);--pine:#1f3b2d;--red:#b3372b;--leaf:light-dark(#2f7d32,#8fd08a);--warn:light-dark(#8a5a00,#f0c060);--soft:light-dark(#eef3ec,#22322a);--sun:light-dark(#fff8e6,#2a2412)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:90px}
@@ -308,7 +308,7 @@ function email_(fresh, drops) {
     &lt;div style="margin-top:6px;color:${h.ev ? '#2f7d32' : '#5b6a60'}"&gt;Car: ${esc_(h.parking || 'parking not stated')} · ${h.ev ? 'EV charger ✓' : 'EV charger not stated'}&lt;/div&gt;
     ${h.family &amp;&amp; h.family.length ? '&lt;div style="color:#2f7d32;margin-top:6px"&gt;Family: ' + esc_(h.family.join(' · ')) + '&lt;/div&gt;' : ''}
     ${extra || ''}
-    &lt;a href="${link_(h.code)}" style="display:inline-block;margin-top:10px;background:#2e6b3f;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:bold"&gt;Open on finn.no&lt;/a&gt;&lt;/div&gt;`;
+    &lt;a href="${link_(h.code)}" style="display:inline-block;margin-top:10px;background:#b3372b;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:bold"&gt;Open on finn.no&lt;/a&gt;&lt;/div&gt;`;
   let html = '&lt;div style="max-width:560px"&gt;';
   fresh.sort((a, b) =&gt; ((b.family || []).length + (b.ev ? 2 : 0) + (b.parking ? 1 : 0)) - ((a.family || []).length + (a.ev ? 2 : 0) + (a.parking ? 1 : 0)));
   if (fresh.length) html += `&lt;h2 style="font-family:Arial;color:#1f3b2d"&gt;🏡 ${fresh.length} new ${fresh.length === 1 ? 'house' : 'houses'}&lt;/h2&gt;` + fresh.map(h =&gt; card(h)).join('');
@@ -439,7 +439,7 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px;border:0;backgr
 <style>
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
-.card.star{box-shadow:0 0 0 2px #2e6b3f inset}
+.card.star{box-shadow:0 0 0 2px #e2c35a inset}
 .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .card h3{font-size:21px}.where{font-size:14px;color:var(--mute)}
 .score{flex:none;text-align:center;border-radius:12px;padding:6px 10px;background:var(--soft);min-width:66px}
@@ -457,10 +457,10 @@ details.vw summary{min-height:44px;display:flex;align-items:center;cursor:pointe
 .vbody{display:grid;gap:8px;padding:4px 0 12px}
 .vbody label{display:flex;gap:10px;align-items:center;font-size:15px}.vbody input[type=checkbox]{width:20px;height:20px;accent-color:var(--leaf);flex:none}
 .vbody input[type=datetime-local]{width:100%}
-.gut{display:flex;gap:4px}.gut button{min-width:44px;padding:0;font-size:20px;border:0;background:none;color:var(--line)}.gut button.on{color:#2e6b3f}
+.gut{display:flex;gap:4px}.gut button{min-width:44px;padding:0;font-size:20px;border:0;background:none;color:var(--line)}.gut button.on{color:#e2a72e}
 textarea.nt{width:100%;min-height:60px;padding:10px;resize:vertical;font-size:15px}
 .acts{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap}.acts a{flex:1 1 150px}
-.fav{min-width:110px}.fav[aria-pressed=true]{background:#cfe8d4;color:#1f3b2d;border-color:#2e6b3f}
+.fav{min-width:110px}.fav[aria-pressed=true]{background:#f3d77a;color:#1f3b2d;border-color:#f3d77a}
 .fam{font-size:15px;background:var(--soft);border-radius:10px;padding:8px 12px}.fam b{color:var(--leaf)}
 .hid{margin-top:14px;text-align:center}
 .flags{display:flex;gap:6px;flex-wrap:wrap}.flag{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--red);color:#fff}.flag.drop{background:var(--leaf);color:light-dark(#fff,#0f1712)}
